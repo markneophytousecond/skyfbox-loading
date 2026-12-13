@@ -111,7 +111,7 @@ h1 span { color: var(--accent); }
 </style>
 </head>
 <body>
-<audio id="music" preload="auto"></audio>
+<audio id="music" autoplay preload="auto"></audio>
 <div id="background"></div><div id="overlay"></div><div class="glow"></div>
 <main>
   <header>
@@ -138,7 +138,7 @@ h1 span { color: var(--accent); }
     <div class="meta"><div id="file">Waiting for files...</div><div id="counter">0 / 0</div></div>
     <div class="music-row">
       <div class="music-info" id="now-playing">Now playing: selecting track...</div>
-      <button id="music-button" type="button">ENABLE MUSIC</button>
+      <button id="music-button" type="button">PAUSE MUSIC</button>
     </div>
   </section>
   <div class="foot">SKYFOSTROI · METRO SIMULATION</div>
@@ -166,7 +166,8 @@ h1 span { color: var(--accent); }
     slides[slideIndex].className = 'slide active';
   }, 7500);
 
-  // Shuffle both tracks, play them in random order, then reshuffle.
+  // Playlist: shuffle both tracks, play each once, then repeat forever.
+  // The playlist loops; individual 60+ minute tracks are allowed to finish naturally.
   var tracks = [
     { src: 'music1.ogg', title: "'don't forget me when i'm gone'", artist: 'semiquaver' },
     { src: 'music2.ogg', title: "'I thought you were real'", artist: 'Until I Fade' }
@@ -174,13 +175,21 @@ h1 span { color: var(--accent); }
   var audio = document.getElementById('music');
   var nowPlaying = document.getElementById('now-playing');
   var musicButton = document.getElementById('music-button');
-  var queue = [], trackIndex = 0, musicStarted = false;
+  var queue = [], trackIndex = 0, lastTrack = null;
+
+  // Ask the browser to start audio as soon as the loading page opens.
+  audio.autoplay = true;
+  audio.preload = 'auto';
 
   function shuffleTracks() {
     queue = tracks.slice();
     for (var k = queue.length - 1; k > 0; k--) {
       var n = Math.floor(Math.random() * (k + 1));
       var swap = queue[k]; queue[k] = queue[n]; queue[n] = swap;
+    }
+    // Avoid playing the same track twice in a row at the playlist loop boundary.
+    if (lastTrack && queue.length > 1 && queue[0].src === lastTrack.src) {
+      var first = queue[0]; queue[0] = queue[1]; queue[1] = first;
     }
     trackIndex = 0;
   }
@@ -190,20 +199,22 @@ h1 span { color: var(--accent); }
   function playCurrentTrack() {
     if (!queue.length || trackIndex >= queue.length) shuffleTracks();
     var track = queue[trackIndex];
+    lastTrack = track;
     audio.src = track.src;
     audio.load();
     showTrack(track);
+    musicButton.textContent = 'PAUSE MUSIC';
     var promise = audio.play();
     if (promise && promise.then) {
       promise.then(function () {
-        musicStarted = true;
         musicButton.textContent = 'PAUSE MUSIC';
       }).catch(function () {
-        musicStarted = false;
+        // Browsers may block audible autoplay until the player interacts with the page.
         musicButton.textContent = 'ENABLE MUSIC';
       });
     }
   }
+
   shuffleTracks();
   showTrack(queue[0]);
   audio.addEventListener('ended', function () {
@@ -217,18 +228,23 @@ h1 span { color: var(--accent); }
   });
   musicButton.addEventListener('click', function () {
     if (audio.paused) {
-      if (!audio.src) playCurrentTrack();
-      else {
+      if (!audio.src) {
+        playCurrentTrack();
+      } else {
         var p = audio.play();
         if (p && p.then) p.then(function () {
-          musicStarted = true; musicButton.textContent = 'PAUSE MUSIC';
-        }).catch(function () { musicButton.textContent = 'ENABLE MUSIC'; });
+          musicButton.textContent = 'PAUSE MUSIC';
+        }).catch(function () {
+          musicButton.textContent = 'ENABLE MUSIC';
+        });
       }
     } else {
-      audio.pause(); musicStarted = false; musicButton.textContent = 'ENABLE MUSIC';
+      audio.pause();
+      musicButton.textContent = 'ENABLE MUSIC';
     }
   });
-  // Try autoplay; if the browser blocks it, the visible button lets the player start audio.
+
+  // Attempt audible autoplay immediately on page load.
   playCurrentTrack();
 
   // Garry's Mod loading callbacks
