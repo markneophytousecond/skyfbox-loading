@@ -1,304 +1,314 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SkyfoStroi Project — Loading</title>
+<title>SkyfoStroi Project — Загрузка сервера</title>
 <style>
-:root {
-  --accent: #61dff2;
-  --accent-dim: rgba(97,223,242,.16);
-  --text: #f3f8fb;
-  --muted: #9eb2c2;
-  --panel: rgba(6,15,26,.76);
-  --border: rgba(166,213,229,.18);
+*{margin:0;padding:0;box-sizing:border-box}
+body{background-color:#090b10;color:#ffffff;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;overflow:hidden;width:100vw;height:100vh;position:relative}
+.slideshow{position:fixed;top:0;left:0;right:0;bottom:0;z-index:1}
+.slide{position:absolute;top:0;left:0;right:0;bottom:0;background-size:cover;background-position:center center;background-repeat:no-repeat;opacity:0;-webkit-transform:scale(1);transform:scale(1);-webkit-transition:opacity 1.8s ease-in-out,-webkit-transform 10s linear;transition:opacity 1.8s ease-in-out,transform 10s linear}
+.slide.active{opacity:1;-webkit-transform:scale(1.07);transform:scale(1.07)}
+.overlay{position:fixed;top:0;left:0;right:0;bottom:0;z-index:2;background:rgba(9,11,16,0.55);background:radial-gradient(circle at center,rgba(9,11,16,0.35) 0%,rgba(9,11,16,0.88) 100%)}
+.header-info{position:relative;z-index:3;padding:45px 60px;display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;-webkit-align-items:flex-start;align-items:flex-start}
+.server-title{font-size:44px;font-weight:800;letter-spacing:-0.5px;text-shadow:0 4px 20px rgba(0,0,0,0.8)}
+.server-notice{
+  margin-top:10px;
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  background:rgba(15,20,32,0.78);
+  border:1px solid rgba(0,198,255,0.35);
+  padding:8px 16px;
+  border-radius:10px;
+  font-size:15px;
+  font-weight:600;
+  color:#e2e8f0;
+  text-shadow:0 2px 8px rgba(0,0,0,0.8);
 }
-* { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { width: 100%; height: 100%; overflow: hidden; }
-body {
-  background: #06111d; color: var(--text);
-  font-family: "Segoe UI", Inter, Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
+.notice-dot{
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:#00c6ff;
+  box-shadow:0 0 10px #00c6ff;
 }
-#background, #overlay { position: fixed; inset: 0; }
-#background { z-index: 0; background: #06111d; }
-.slide {
-  position: absolute; inset: 0; background-position: center; background-size: cover;
-  opacity: 0; transform: scale(1.015);
-  transition: opacity 1.6s ease, transform 8s linear;
+.map-badge{background:rgba(15,20,32,0.8);border:1px solid rgba(0,198,255,0.4);padding:12px 22px;border-radius:12px;font-size:15px;color:#00c6ff;font-weight:600;box-shadow:0 8px 25px rgba(0,0,0,0.5)}
+.loading-box{position:fixed;left:0;right:0;bottom:22%;width:100%;z-index:4;padding:10px 0}
+.status-row{display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;-webkit-align-items:center;align-items:center;margin-bottom:10px;padding:0 60px;font-size:16px;text-shadow:0 2px 10px rgba(0,0,0,0.95);position:relative;z-index:7}
+#status-text{color:#f1f5f9;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:85%}
+#percent-text{color:#00c6ff;font-weight:800;font-family:Consolas,monospace;font-size:19px}
+.track-wrapper{position:relative;width:100%}
+
+.train-runner{
+  position:absolute;
+  bottom:14px;
+  left:0;
+  height:58px;
+  display:-webkit-flex;
+  display:flex;
+  -webkit-align-items:flex-end;
+  align-items:flex-end;
+  pointer-events:none;
+  z-index:6;
+  -webkit-filter:drop-shadow(0 6px 12px rgba(0,0,0,0.85));
+  filter:drop-shadow(0 6px 12px rgba(0,0,0,0.85));
+  -webkit-animation:driveTrain 11s linear infinite;
+  animation:driveTrain 11s linear infinite;
 }
-.slide.active { opacity: 1; transform: scale(1.075); }
-#overlay {
-  z-index: 1;
-  background:
-    linear-gradient(90deg, rgba(3,10,18,.78), rgba(3,10,18,.38) 58%, rgba(3,10,18,.62)),
-    linear-gradient(0deg, rgba(3,10,18,.94), transparent 58%, rgba(3,10,18,.32));
+
+@-webkit-keyframes driveTrain {
+  0%   { left: -420px; }
+  100% { left: 100%; }
 }
-.glow {
-  position: fixed; z-index: 2; width: 38vw; height: 38vw; right: -12vw; top: 10vh;
-  border-radius: 50%; background: rgba(36,190,224,.11); filter: blur(90px);
+@keyframes driveTrain {
+  0%   { left: -420px; }
+  100% { left: 100%; }
 }
-main { position: relative; z-index: 3; width: 100%; height: 100%; padding: 38px 5.5%; }
-header { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
-.brand { display: flex; align-items: center; gap: 14px; }
-.logo {
-  width: 46px; height: 46px; display: grid; place-items: center; border-radius: 13px;
-  border: 1px solid rgba(97,223,242,.65); background: rgba(5,24,37,.68);
-  color: var(--accent); font-weight: 900; font-size: 21px;
-  box-shadow: 0 0 25px rgba(97,223,242,.12), inset 0 0 16px rgba(97,223,242,.08);
+
+.car-wrap{position:relative;height:58px;display:-webkit-flex;display:flex;-webkit-align-items:flex-end;align-items:flex-end}
+.car-wrap img{height:58px;width:auto;display:block}
+.car-rear img{-webkit-transform:scaleX(1);transform:scaleX(1)}
+.car-front img{-webkit-transform:scaleX(-1);transform:scaleX(-1)}
+.coupler{width:5px;height:5px;background:#1e293b;margin:0 -1px 9px -1px;border-radius:1px;z-index:1}
+
+.headlight-lens{
+  position:absolute;
+  right:23px;
+  bottom:15px;
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:#fffef0;
+  box-shadow:0 0 5px 2px rgba(255,245,185,0.95), 0 0 11px 3px rgba(255,230,140,0.5);
+  z-index:3;
 }
-.brand-title { font-size: 17px; font-weight: 800; letter-spacing: 2px; }
-.brand-sub { margin-top: 4px; color: #8ca5b7; font-size: 9px; letter-spacing: 3px; }
-.map-box {
-  min-width: 190px; padding: 11px 15px; border: 1px solid var(--border);
-  border-radius: 11px; background: rgba(5,17,29,.58);
-  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+.headlight-beam{
+  position:absolute;
+  left:calc(100% - 24px);
+  bottom:9px;
+  width:24px;
+  height:18px;
+  background:linear-gradient(90deg, rgba(255,250,224,0.85) 0%, rgba(255,244,190,0.25) 50%, rgba(255,244,190,0) 100%);
+  -webkit-clip-path:polygon(0 38%, 100% 5%, 100% 95%, 0 62%);
+  clip-path:polygon(0 38%, 100% 5%, 100% 95%, 0 62%);
+  z-index:2;
 }
-.map-label { color: #8098aa; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; }
-#map-name { margin-top: 4px; font-size: 13px; font-weight: 700; }
-.intro { position: absolute; left: 5.5%; top: 32%; max-width: 720px; }
-.kicker { color: var(--accent); font-size: 10px; font-weight: 700; letter-spacing: 4px; text-transform: uppercase; }
-h1 { margin-top: 16px; font-size: clamp(36px, 5.4vw, 72px); line-height: 1.02; letter-spacing: -2px; font-weight: 850; }
-h1 span { color: var(--accent); }
-.rule { width: 58px; height: 3px; margin-top: 24px; background: var(--accent); box-shadow: 0 0 16px rgba(97,223,242,.75); }
-.subtitle { margin-top: 17px; color: #b1c2ce; font-size: 14px; letter-spacing: .2px; }
-.panel {
-  position: absolute; left: 5.5%; right: 5.5%; bottom: 6.2%; padding: 21px 24px 17px;
-  border: 1px solid var(--border); border-radius: 15px;
-  background: linear-gradient(125deg, rgba(5,17,30,.91), rgba(8,29,43,.78));
-  box-shadow: 0 20px 60px rgba(0,0,0,.32), inset 0 1px rgba(255,255,255,.035);
-  backdrop-filter: blur(17px); -webkit-backdrop-filter: blur(17px);
+.taillight-lens{
+  position:absolute;
+  left:23px;
+  bottom:15px;
+  width:5px;
+  height:5px;
+  border-radius:50%;
+  background:#ff3b30;
+  box-shadow:0 0 5px 2px rgba(255,59,48,0.85), 0 0 10px 3px rgba(255,30,20,0.4);
+  z-index:3;
 }
-.panel-head { display: flex; justify-content: space-between; align-items: end; gap: 20px; }
-.small-label { color: #8098aa; font-size: 9px; letter-spacing: 2.4px; text-transform: uppercase; margin-bottom: 6px; }
-#status { max-width: 72vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 650; }
-#percent { color: var(--accent); font: 700 24px Consolas, monospace; }
-.track { width: 100%; height: 7px; margin-top: 17px; overflow: hidden; border-radius: 20px; background: rgba(185,220,235,.14); }
-#fill {
-  width: 0%; height: 100%; border-radius: inherit;
-  background: linear-gradient(90deg, #168eae, #61dff2, #c0f7ff);
-  box-shadow: 0 0 15px rgba(97,223,242,.65); transition: width .4s ease;
-}
-.meta { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin-top: 13px; }
-#file { min-width: 0; color: #91a8b8; font-size: 11px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-#counter { color: #c0d0da; font: 11px Consolas, monospace; white-space: nowrap; }
-.music-row {
-  display: flex; justify-content: space-between; align-items: center; gap: 15px;
-  margin-top: 15px; padding-top: 13px; border-top: 1px solid rgba(166,213,229,.11);
-}
-.music-info { min-width: 0; color: #a9bfcc; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.music-info strong { color: #e7f5fa; font-weight: 650; }
-#music-button {
-  flex: 0 0 auto; border: 1px solid rgba(97,223,242,.35); border-radius: 8px;
-  background: rgba(97,223,242,.08); color: var(--accent); padding: 8px 12px;
-  font: 700 10px "Segoe UI", Arial, sans-serif; letter-spacing: 1px; cursor: pointer;
-}
-#music-button:hover { background: rgba(97,223,242,.16); }
-.foot { position: absolute; right: 5.5%; bottom: 2.2%; color: rgba(180,204,217,.43); font-size: 9px; letter-spacing: 2px; }
-@media (max-width: 650px) {
-  main { padding: 22px 5%; }
-  .logo { width: 39px; height: 39px; }
-  .brand-title { font-size: 13px; letter-spacing: 1.3px; }
-  .brand-sub { font-size: 8px; letter-spacing: 1.7px; }
-  .map-box { min-width: 0; padding: 9px 10px; }
-  #map-name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .intro { left: 5%; right: 5%; top: 30%; }
-  h1 { letter-spacing: -1px; }
-  .panel { left: 4%; right: 4%; bottom: 4.5%; padding: 16px 14px 14px; }
-  .foot { display: none; }
-  .music-info { font-size: 10px; }
-}
+
+.progress-track{width:100%;height:14px;background:rgba(255,255,255,0.1);overflow:hidden;position:relative}
+.progress-fill{width:5%;height:100%;background:#00c6ff;background:linear-gradient(90deg,#0072ff,#00c6ff,#38ef7d);background-size:200% 100%;-webkit-transition:width 0.35s ease-out;transition:width 0.35s ease-out;-webkit-animation:gradientMove 2.5s linear infinite;animation:gradientMove 2.5s linear infinite;box-shadow:0 0 18px rgba(0,198,255,0.75)}
+.file-info{margin-top:10px;padding:0 60px;font-size:13px;color:#cbd5e1;display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;text-shadow:0 2px 8px rgba(0,0,0,0.9)}
+@-webkit-keyframes gradientMove{0%{background-position:100% 0}100%{background-position:-100% 0}}
+@keyframes gradientMove{0%{background-position:100% 0}100%{background-position:-100% 0}}
+
+.now-playing{margin-top:12px;display:inline-block;max-width:min(620px,80vw);background:rgba(15,20,32,.78);border:1px solid rgba(0,198,255,.28);padding:8px 14px;border-radius:9px;font-size:13px;font-weight:500;color:#cbd5e1;text-shadow:0 2px 8px rgba(0,0,0,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.now-playing strong{color:#00c6ff;font-weight:800}
 </style>
 </head>
 <body>
-<audio id="music" autoplay preload="auto"></audio>
-<div id="background"></div><div id="overlay"></div><div class="glow"></div>
-<main>
-  <header>
-    <div class="brand">
-      <div class="logo">S</div>
-      <div><div class="brand-title">SKYFOSTROI PROJECT</div><div class="brand-sub">METRO NETWORK</div></div>
-    </div>
-    <div class="map-box"><div class="map-label">Current map</div><div id="map-name">Waiting for server...</div></div>
-  </header>
 
-  <section class="intro">
-    <div class="kicker">Welcome aboard</div>
-    <h1>YOUR JOURNEY<br><span>STARTS HERE.</span></h1>
-    <div class="rule"></div>
-    <p class="subtitle">Connecting to the network. Please wait while the world loads.</p>
-  </section>
+<audio id="bg-music" autoplay preload="auto"></audio>
 
-  <section class="panel">
-    <div class="panel-head">
-      <div><div class="small-label">Connection status</div><div id="status">Connecting to server...</div></div>
-      <div id="percent">0%</div>
-    </div>
-    <div class="track"><div id="fill"></div></div>
-    <div class="meta"><div id="file">Waiting for files...</div><div id="counter">0 / 0</div></div>
-    <div class="music-row">
-      <div class="music-info" id="now-playing">Now playing: selecting track...</div>
-      <button id="music-button" type="button">PAUSE MUSIC</button>
-    </div>
-  </section>
-  <div class="foot">SKYFOSTROI · METRO SIMULATION</div>
-</main>
-
+<div class="slideshow" id="slideshow"></div>
+<div class="overlay"></div>
+<div class="header-info">
+<div>
+<div class="server-title">SkyfoStroi Project</div>
+<div class="server-notice"><span class="notice-dot"></span><span>Вся информация в нашем Discord</span></div>
+<div class="now-playing" id="now-playing">Now playing: loading music...</div>
+</div>
+<div class="map-badge" id="map-name">Карта: загрузка...</div>
+</div>
+<div class="loading-box">
+<div class="status-row">
+<span id="status-text">Подключение к серверу...</span>
+<span id="percent-text">0%</span>
+</div>
+<div class="track-wrapper">
+<div class="train-runner" id="train-runner">
+  <div class="car-wrap car-rear">
+    <div class="taillight-lens"></div>
+    <img class="train-img" src="train.png" alt="Вагон 2">
+  </div>
+  <div class="coupler"></div>
+  <div class="car-wrap car-front">
+    <img class="train-img" src="train.png" alt="Вагон 1">
+    <div class="headlight-lens"></div>
+    <div class="headlight-beam"></div>
+  </div>
+</div>
+<div class="progress-track">
+<div class="progress-fill" id="progress-fill"></div>
+</div>
+</div>
+<div class="file-info">
+<span id="file-current">Ожидание списка файлов...</span>
+<span id="file-counter">0 / 0</span>
+</div>
+</div>
 <script>
-(function () {
-  // Background slideshow
-  var images = ['1.jpg','2.jpg','3.jpg','4.jpg','5.jpg','6.jpg'];
-  for (var i = images.length - 1; i > 0; i--) {
-    var j = Math.floor(Math.random() * (i + 1));
-    var t = images[i]; images[i] = images[j]; images[j] = t;
+// Two-track shuffled playlist. Each long track plays to its natural end,
+// then the other starts. After both tracks, the order is shuffled again.
+var music = document.getElementById('bg-music');
+var nowPlayingEl = document.getElementById('now-playing');
+var musicTracks = [
+  { src: 'music1.ogg', title: "'don't forget me when i'm gone'", artist: 'semiquaver' },
+  { src: 'music2.ogg', title: "'I thought you were real'", artist: 'Until I Fade' }
+];
+var musicQueue = [];
+var musicIndex = 0;
+var lastMusicTrack = null;
+
+function shuffleMusicQueue() {
+  musicQueue = musicTracks.slice();
+  for (var m = musicQueue.length - 1; m > 0; m--) {
+    var r = Math.floor(Math.random() * (m + 1));
+    var swap = musicQueue[m]; musicQueue[m] = musicQueue[r]; musicQueue[r] = swap;
   }
-  var bg = document.getElementById('background');
-  images.forEach(function (src, index) {
-    var el = document.createElement('div');
-    el.className = 'slide' + (index === 0 ? ' active' : '');
-    el.style.backgroundImage = 'url("' + src + '")';
-    bg.appendChild(el);
+  // Avoid repeating the same song at the boundary between playlist rounds.
+  if (lastMusicTrack && musicQueue.length > 1 && musicQueue[0].src === lastMusicTrack.src) {
+    var first = musicQueue[0]; musicQueue[0] = musicQueue[1]; musicQueue[1] = first;
+  }
+  musicIndex = 0;
+}
+function startMusic() {
+  if (!music) return;
+  if (!music.src || music.ended) playNextMusicTrack();
+  else if (music.paused) {
+    var attempt = music.play();
+    if (attempt && attempt.catch) attempt.catch(function() {});
+  }
+}
+function playNextMusicTrack() {
+  if (!music) return;
+  if (!musicQueue.length || musicIndex >= musicQueue.length) shuffleMusicQueue();
+  var track = musicQueue[musicIndex];
+  lastMusicTrack = track;
+  music.src = track.src;
+  music.load();
+  if (nowPlayingEl) nowPlayingEl.innerHTML = 'Now playing: ' + track.title + ' - <strong>' + track.artist + '</strong>';
+  var attempt = music.play();
+  if (attempt && attempt.catch) attempt.catch(function() {});
+}
+if (music) {
+  music.volume = 0.25;
+  music.loop = false;
+  music.autoplay = true;
+  music.preload = 'auto';
+  shuffleMusicQueue();
+  music.addEventListener('ended', function() {
+    musicIndex++;
+    if (musicIndex >= musicQueue.length) shuffleMusicQueue();
+    playNextMusicTrack();
   });
-  var slides = document.querySelectorAll('.slide'), slideIndex = 0;
-  if (slides.length > 1) setInterval(function () {
-    slides[slideIndex].className = 'slide';
-    slideIndex = (slideIndex + 1) % slides.length;
-    slides[slideIndex].className = 'slide active';
-  }, 7500);
-
-  // Playlist: shuffle both tracks, play each once, then repeat forever.
-  // The playlist loops; individual 60+ minute tracks are allowed to finish naturally.
-  var tracks = [
-    { src: 'music1.ogg', title: "'don't forget me when i'm gone'", artist: 'semiquaver' },
-    { src: 'music2.ogg', title: "'I thought you were real'", artist: 'Until I Fade' }
-  ];
-  var audio = document.getElementById('music');
-  var nowPlaying = document.getElementById('now-playing');
-  var musicButton = document.getElementById('music-button');
-  var queue = [], trackIndex = 0, lastTrack = null;
-
-  // Ask the browser to start audio as soon as the loading page opens.
-  audio.autoplay = true;
-  audio.preload = 'auto';
-
-  function shuffleTracks() {
-    queue = tracks.slice();
-    for (var k = queue.length - 1; k > 0; k--) {
-      var n = Math.floor(Math.random() * (k + 1));
-      var swap = queue[k]; queue[k] = queue[n]; queue[n] = swap;
-    }
-    // Avoid playing the same track twice in a row at the playlist loop boundary.
-    if (lastTrack && queue.length > 1 && queue[0].src === lastTrack.src) {
-      var first = queue[0]; queue[0] = queue[1]; queue[1] = first;
-    }
-    trackIndex = 0;
-  }
-  function showTrack(track) {
-    nowPlaying.innerHTML = 'Now playing: ' + track.title + ' - <strong>' + track.artist + '</strong>';
-  }
-  function playCurrentTrack() {
-    if (!queue.length || trackIndex >= queue.length) shuffleTracks();
-    var track = queue[trackIndex];
-    lastTrack = track;
-    audio.src = track.src;
-    audio.load();
-    showTrack(track);
-    musicButton.textContent = 'PAUSE MUSIC';
-    var promise = audio.play();
-    if (promise && promise.then) {
-      promise.then(function () {
-        musicButton.textContent = 'PAUSE MUSIC';
-      }).catch(function () {
-        // Browsers may block audible autoplay until the player interacts with the page.
-        musicButton.textContent = 'ENABLE MUSIC';
-      });
-    }
-  }
-
-  shuffleTracks();
-  showTrack(queue[0]);
-  audio.addEventListener('ended', function () {
-    trackIndex++;
-    if (trackIndex >= queue.length) shuffleTracks();
-    playCurrentTrack();
+  music.addEventListener('error', function() {
+    if (nowPlayingEl) nowPlayingEl.textContent = 'Music files not found — add music1.ogg and music2.ogg beside loading.html';
   });
-  audio.addEventListener('error', function () {
-    musicButton.textContent = 'MUSIC UNAVAILABLE';
-    nowPlaying.textContent = 'Music files missing — add music1.ogg and music2.ogg';
-  });
-  musicButton.addEventListener('click', function () {
-    if (audio.paused) {
-      if (!audio.src) {
-        playCurrentTrack();
-      } else {
-        var p = audio.play();
-        if (p && p.then) p.then(function () {
-          musicButton.textContent = 'PAUSE MUSIC';
-        }).catch(function () {
-          musicButton.textContent = 'ENABLE MUSIC';
-        });
-      }
-    } else {
-      audio.pause();
-      musicButton.textContent = 'ENABLE MUSIC';
-    }
-  });
+  playNextMusicTrack();
+  window.addEventListener('load', startMusic);
+  document.addEventListener('click', startMusic);
+}
 
-  // Attempt audible autoplay immediately on page load.
-  playCurrentTrack();
 
-  // Garry's Mod loading callbacks
-  var total = 0, needed = 0, progress = 0;
-  var fill = document.getElementById('fill');
-  var percent = document.getElementById('percent');
-  var status = document.getElementById('status');
-  var file = document.getElementById('file');
-  var counter = document.getElementById('counter');
+var backgrounds = [
+  '1.jpg',
+  '2.jpg',
+  '3.jpg',
+  '4.jpg'
+];
 
-  function setProgress(value) {
-    value = Math.max(progress, Math.min(100, Math.round(value)));
-    progress = value;
-    fill.style.width = value + '%';
-    percent.textContent = value + '%';
+var i, j, temp;
+for (i = backgrounds.length - 1; i > 0; i--) {
+  j = Math.floor(Math.random() * (i + 1));
+  temp = backgrounds[i];
+  backgrounds[i] = backgrounds[j];
+  backgrounds[j] = temp;
+}
+
+var slideshowEl = document.getElementById('slideshow');
+for (i = 0; i < backgrounds.length; i++) {
+  var div = document.createElement('div');
+  div.className = 'slide' + (i === 0 ? ' active' : '');
+  div.style.backgroundImage = 'url("' + backgrounds[i] + '")';
+  slideshowEl.appendChild(div);
+}
+
+var currentSlide = 0;
+var slides = document.querySelectorAll('.slide');
+if (slides.length > 1) {
+  setInterval(function() {
+    slides[currentSlide].className = 'slide';
+    currentSlide = (currentSlide + 1) % slides.length;
+    slides[currentSlide].className = 'slide active';
+  }, 6000);
+}
+
+var filesTotal = 0;
+var filesNeeded = 0;
+var currentPercent = 5;
+var fillEl = document.getElementById('progress-fill');
+var percentEl = document.getElementById('percent-text');
+var statusEl = document.getElementById('status-text');
+var fileCurrentEl = document.getElementById('file-current');
+var fileCounterEl = document.getElementById('file-counter');
+
+function setProgress(pct) {
+  pct = Math.max(currentPercent, Math.min(100, Math.round(pct)));
+  currentPercent = pct;
+  fillEl.style.width = pct + '%';
+  percentEl.innerText = pct + '%';
+}
+
+function GameDetails(servername, serverurl, mapname, maxplayers, steamid, gamemode) {
+  if (mapname) document.getElementById('map-name').innerText = 'Карта: ' + mapname;
+  setProgress(12);
+}
+function SetFilesTotal(total) { filesTotal = total; updateFileProgress(); }
+function SetFilesNeeded(needed) { filesNeeded = needed; updateFileProgress(); }
+function DownloadingFile(fileName) {
+  fileCurrentEl.innerText = 'Загрузка: ' + fileName;
+  if (filesNeeded > 0) {
+    filesNeeded = Math.max(0, filesNeeded - 1);
+    updateFileProgress();
   }
-  function GameDetails(servername, serverurl, mapname) {
-    if (mapname) document.getElementById('map-name').textContent = mapname;
-    setProgress(3);
+}
+function updateFileProgress() {
+  if (filesTotal > 0) {
+    var downloaded = Math.max(0, filesTotal - filesNeeded);
+    fileCounterEl.innerText = downloaded + ' / ' + filesTotal;
+    setProgress(15 + (downloaded / filesTotal) * 65);
   }
-  function SetFilesTotal(value) { total = Number(value) || 0; updateProgress(); }
-  function SetFilesNeeded(value) { needed = Number(value) || 0; updateProgress(); }
-  function DownloadingFile(name) {
-    file.textContent = name ? 'Downloading: ' + name : 'Downloading files...';
-    if (total > 0 && needed > 0) { needed = Math.max(0, needed - 1); updateProgress(); }
-  }
-  function updateProgress() {
-    if (total > 0) {
-      var done = Math.max(0, total - needed);
-      counter.textContent = done + ' / ' + total;
-      setProgress(5 + (done / total) * 82);
-    }
-  }
-  function SetStatusChanged(value) {
-    var messages = {
-      'Retrieving server info...': 'Retrieving server information...',
-      'Getting addon info...': 'Checking Workshop content...',
-      'Workshop Complete': 'Workshop content downloaded',
-      'Sending client info...': 'Sending client information...',
-      'Starting Lua...': 'Starting Lua scripts...',
-      'Lua Started!': 'Almost ready — joining the game...'
-    };
-    var s = value || '';
-    status.textContent = messages[s] || s || 'Connecting to server...';
-    if (s.indexOf('Sending client info') !== -1) setProgress(90);
-    if (s.indexOf('Starting Lua') !== -1) setProgress(96);
-    if (s.indexOf('Lua Started') !== -1) setProgress(100);
-  }
-  window.GameDetails = GameDetails;
-  window.SetFilesTotal = SetFilesTotal;
-  window.SetFilesNeeded = SetFilesNeeded;
-  window.DownloadingFile = DownloadingFile;
-  window.SetStatusChanged = SetStatusChanged;
-})();
+}
+function SetStatusChanged(status) {
+  var translations = {
+    'Retrieving server info...': 'Получение информации о сервере...',
+    'Getting addon info...': 'Проверка аддонов Workshop...',
+    'Workshop Complete': 'Контент Workshop готов',
+    'Sending client info...': 'Отправка данных клиента...',
+    'Starting Lua...': 'Запуск скриптов Lua...',
+    'Lua Started!': 'Скрипты загружены, вход в игру...'
+  };
+  statusEl.innerText = translations[status] || status;
+  if (status.indexOf('Workshop') !== -1) setProgress(45);
+  if (status.indexOf('Sending client info') !== -1) setProgress(82);
+  if (status.indexOf('Starting Lua') !== -1) setProgress(92);
+  if (status.indexOf('Lua Started') !== -1) setProgress(100);
+}
+setInterval(function() {
+  if (currentPercent < 90 && filesTotal === 0) setProgress(currentPercent + 2);
+}, 1200);
 </script>
 </body>
 </html>
+
